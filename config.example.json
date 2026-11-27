@@ -1,0 +1,6 @@
+{
+  "api_key": "把你的模力方舟访问令牌填到这里（不要提交本文件）",
+  "narrator_model": "internlm3-8b-instruct",
+  "narrator_fallback_model": "InternVL3-78B",
+  "narrator_max_tokens": 600
+}

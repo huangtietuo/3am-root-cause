@@ -1,0 +1,11 @@
+# 令牌只留在本机，绝不入库
+config.json
+
+# Python 运行产物
+__pycache__/
+*.pyc
+
+# runs/ 下的运行存档按需保留 1-2 份作溯源样例，其余不入库。
+# 需要全部忽略时取消下面两行注释：
+# runs/*
+# !runs/.gitkeep

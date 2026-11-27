@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>凌晨三点 · 根因推理游戏</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: #121a30;
+    --panel2: #0f1628;
+    --line: #23304f;
+    --text: #dbe4ff;
+    --dim: #8ea0c9;
+    --accent: #5eead4;
+    --accent2: #38bdf8;
+    --gold: #fbbf24;
+    --red: #f87171;
+    --green: #34d399;
+    --gray: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    line-height: 1.65;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 20px 18px 60px; }
+
+  header.top {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 14px 4px 18px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 22px;
+  }
+  header.top h1 { font-size: 22px; letter-spacing: 1px; }
+  header.top h1 .sub { color: var(--dim); font-size: 13px; font-weight: normal; margin-left: 10px; }
+  .spacer { flex: 1; }
+  .badge {
+    font-size: 12px; padding: 3px 10px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--dim);
+  }
+  .badge.on { color: var(--green); border-color: rgba(52,211,153,.4); }
+  .badge.off { color: var(--gold); border-color: rgba(251,191,36,.4); }
+  button.btn {
+    background: var(--panel); color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px;
+    padding: 8px 16px; font-size: 14px; cursor: pointer;
+    transition: all .15s;
+  }
+  button.btn:hover { border-color: var(--accent2); color: var(--accent2); }
+  button.btn.primary {
+    background: linear-gradient(135deg, #0ea5e9, #14b8a6);
+    border: none; color: #04121c; font-weight: bold; font-size: 15px;
+  }
+  button.btn.primary:hover { filter: brightness(1.1); color: #04121c; }
+  button.btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* ---------- 菜单 ---------- */
+  .hero { padding: 26px 26px 22px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 22px; }
+  .hero h2 { font-size: 18px; margin-bottom: 10px; color: var(--accent); }
+  .hero p { color: var(--dim); font-size: 14px; }
+  .hero .kpis { display: flex; gap: 26px; margin-top: 16px; flex-wrap: wrap; }
+  .hero .kpi .num { font-size: 26px; font-weight: bold; color: var(--text); }
+  .hero .kpi .lab { font-size: 12px; color: var(--dim); }
+  .grade-tag { display: inline-block; padding: 2px 12px; border-radius: 8px; font-weight: bold; margin-left: 8px; }
+  .grade-S { background: rgba(94,234,212,.15); color: var(--accent); }
+  .grade-A { background: rgba(56,189,248,.15); color: var(--accent2); }
+  .grade-B { background: rgba(251,191,36,.15); color: var(--gold); }
+  .grade-C { background: rgba(100,116,139,.2); color: var(--dim); }
+
+  .case-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .case-card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px; cursor: pointer; transition: all .15s; position: relative;
+  }
+  .case-card:hover { border-color: var(--accent2); transform: translateY(-2px); }
+  .case-card .d-title { font-size: 16px; font-weight: bold; margin-bottom: 6px; }
+  .case-card .stars { color: var(--gold); font-size: 13px; letter-spacing: 2px; }
+  .case-card .d-desc { color: var(--dim); font-size: 13px; margin-top: 10px; min-height: 40px; }
+  .case-card .d-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font-size: 12px; color: var(--dim); }
+  .case-card .d-score { color: var(--accent); font-weight: bold; font-size: 15px; }
+  .case-card .d-badge {
+    position: absolute; top: 14px; right: 14px;
+    font-size: 11px; padding: 2px 10px; border-radius: 999px;
+    background: rgba(56,189,248,.12); color: var(--accent2);
+  }
+
+  /* ---------- 案件页 ---------- */
+  .crumb { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .crumb h2 { font-size: 18px; }
+  .timer { font-variant-numeric: tabular-nums; color: var(--gold); font-size: 14px; }
+  .brief {
+    background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--red);
+    border-radius: 10px; padding: 14px 18px; margin-bottom: 20px; font-size: 14px;
+  }
+  .brief b { color: var(--red); }
+  .cols { display: grid; grid-template-columns: 1.25fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .panel h3 { font-size: 14px; color: var(--dim); font-weight: normal; margin-bottom: 12px; }
+  .panel h3 b { color: var(--text); font-weight: bold; }
+
+  .clue {
+    background: var(--panel2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 10px; cursor: pointer; transition: all .12s;
+    position: relative;
+  }
+  .clue:hover { border-color: var(--accent2); }
+  .clue.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .clue .c-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .clue .time { font-variant-numeric: tabular-nums; color: var(--accent2); font-size: 12px; }
+  .clue .type-tag { font-size: 11px; color: var(--dim); border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; }
+  .clue .c-title { font-size: 14px; margin-top: 7px; }
+  .clue .c-body { color: var(--dim); font-size: 13px; margin-top: 5px; white-space: pre-wrap; }
+  .clue .c-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .cred { font-size: 11px; padding: 1px 9px; border-radius: 999px; }
+  .cred.high { background: rgba(52,211,153,.12); color: var(--green); }
+  .cred.mid  { background: rgba(251,191,36,.12); color: var(--gold); }
+  .cred.low  { background: rgba(248,113,113,.12); color: var(--red); }
+  .cred-note { font-size: 11px; color: var(--gray); }
+  .pick-mark { font-size: 12px; color: var(--accent); display: none; }
+  .clue.picked .pick-mark { display: inline; }
+
+  .radio-card {
+    display: block; background: var(--panel2); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; cursor: pointer; transition: all .12s;
+  }
+  .radio-card:hover { border-color: var(--accent2); }
+  .radio-card.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .radio-card .r-label { font-size: 14px; font-weight: bold; }
+  .radio-card .r-desc { font-size: 12px; color: var(--dim); margin-top: 3px; }
+
+  .evidence-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; min-height: 26px; }
+  .ev-chip { font-size: 12px; background: rgba(94,234,212,.12); color: var(--accent); border: 1px solid rgba(94,234,212,.3); border-radius: 999px; padding: 2px 10px; }
+  .hint { font-size: 12px; color: var(--gray); margin-top: 6px; }
+  .judge-box { margin-top: 16px; text-align: center; }
+  .warn { color: var(--gold); font-size: 12px; margin-top: 8px; display: none; }
+
+  /* ---------- 结果页 ---------- */
+  .score-hero { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 18px; }
+  .score-hero .big { font-size: 44px; font-weight: bold; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .score-hero .of { color: var(--dim); }
+  .qblock { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+  .qblock .q-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  .qblock .q-title { font-weight: bold; font-size: 15px; }
+  .verdict { font-size: 12px; padding: 2px 12px; border-radius: 999px; }
+  .verdict.ok { background: rgba(52,211,153,.15); color: var(--green); }
+  .verdict.no { background: rgba(248,113,113,.15); color: var(--red); }
+  .qscore { font-size: 13px; color: var(--dim); margin-left: auto; font-variant-numeric: tabular-nums; }
+  .qblock ul { list-style: none; }
+  .qblock li { font-size: 13px; color: var(--dim); padding: 3px 0; padding-left: 14px; position: relative; }
+  .qblock li::before { content: "·"; position: absolute; left: 2px; color: var(--accent2); }
+  .ref-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .ref-chip { font-size: 11px; border-radius: 999px; padding: 2px 10px; border: 1px solid var(--line); color: var(--dim); }
+  .ref-chip.support, .ref-chip.support_correct { color: var(--green); border-color: rgba(52,211,153,.35); }
+  .ref-chip.weak { color: var(--gold); border-color: rgba(251,191,36,.35); }
+  .ref-chip.contradict { color: var(--red); border-color: rgba(248,113,113,.35); }
+  .ref-chip.missing { color: var(--accent2); border-color: rgba(56,189,248,.35); }
+  .ref-chip.distractor { color: var(--gray); }
+
+  .ai-block { background: var(--panel); border: 1px solid rgba(94,234,212,.35); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; }
+  .ai-label { font-size: 12px; color: var(--accent); margin-bottom: 8px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .ai-label .tag { background: rgba(94,234,212,.12); border: 1px solid rgba(94,234,212,.3); border-radius: 999px; padding: 1px 10px; }
+  .ai-label .model { color: var(--dim); }
+  .ai-text { font-size: 14px; white-space: pre-wrap; }
+  .ai-loading { color: var(--dim); font-size: 13px; }
+
+  details.prompts { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+  details.prompts summary { cursor: pointer; font-size: 13px; color: var(--dim); }
+  details.prompts pre {
+    white-space: pre-wrap; font-size: 12px; color: var(--dim);
+    background: #0a0f1e; border-radius: 8px; padding: 12px; margin-top: 10px;
+    max-height: 300px; overflow: auto;
+  }
+  details.prompts pre b { color: var(--accent); }
+  .run-note { font-size: 12px; color: var(--gray); margin-bottom: 14px; }
+
+  .actions-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+
+  /* ---------- 规则弹窗 ---------- */
+  .modal-mask { position: fixed; inset: 0; background: rgba(4,8,18,.7); display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+  .modal-mask.show { display: flex; }
+  .modal { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; max-width: 640px; width: 100%; padding: 24px; max-height: 82vh; overflow: auto; }
+  .modal h2 { color: var(--accent); font-size: 17px; margin-bottom: 12px; }
+  .modal p, .modal li { font-size: 14px; color: var(--dim); }
+  .modal ol, .modal ul { padding-left: 22px; margin: 8px 0; }
+  .modal b { color: var(--text); }
+
+  footer { margin-top: 40px; text-align: center; font-size: 12px; color: var(--gray); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <h1>凌晨三点<span class="sub">根因推理游戏 · 线索 → 假说 → 代码验算 → 反馈 → 记分</span></h1>
+    <div class="spacer"></div>
+    <span id="health-badge" class="badge">检测中…</span>
+    <button class="btn" onclick="showRules()">玩法与规则</button>
+  </header>
+
+  <!-- ================= 菜单 ================= -->
+  <section id="view-menu">
+    <div class="hero">
+      <h2>值班室 · 选择一个案件开始推理</h2>
+      <p>每案三问：<b style="color:var(--text)">① 根因是什么</b>（四选一）·
+        <b style="color:var(--text)">② 圈出关键证据</b>（点线索卡片）·
+        <b style="color:var(--text)">③ 选处置动作</b>（四选一）。
+        提交后由确定性代码判定，逐条告诉你错在哪。低可信度的线索不一定是假的，但把它当关键证据会扣分。</p>
+      <div class="kpis">
+        <div class="kpi"><div class="num" id="kpi-total">0</div><div class="lab">当前总分 / 300 <span id="kpi-grade"></span></div></div>
+        <div class="kpi"><div class="num" id="kpi-done">0/3</div><div class="lab">已挑战案件</div></div>
+        <div class="kpi"><div class="num">judge()</div><div class="lab">判定 = 确定性代码，非模型</div></div>
+      </div>
+    </div>
+    <div class="case-grid" id="case-grid"></div>
+  </section>
+
+  <!-- ================= 案件页 ================= -->
+  <section id="view-case" hidden>
+    <div class="crumb">
+      <button class="btn" onclick="backToMenu()">← 值班室</button>
+      <h2 id="case-title"></h2>
+      <span class="stars" id="case-stars"></span>
+      <div class="spacer"></div>
+      <span class="timer" id="timer">00:00</span>
+    </div>
+    <div class="brief" id="case-brief"></div>
+
+    <div class="cols">
+      <div class="panel">
+        <h3><b>线索面板</b> · 点击线索卡片即可圈为关键证据 · 圈错扣分</h3>
+        <div id="clue-list"></div>
+      </div>
+      <div class="panel">
+        <h3><b>你的判断</b> · 三问作答后提交，由 judge() 确定性判定</h3>
+
+        <div style="font-size:13px;color:var(--accent2);margin-bottom:8px">① 根因是什么？（单选，40 分）</div>
+        <div id="root-options"></div>
+
+        <div style="font-size:13px;color:var(--accent2);margin:16px 0 8px">② 关键证据（点左侧线索卡片圈选，40 分）</div>
+        <div class="evidence-chips" id="ev-chips"></div>
+        <div class="hint" id="ev-hint"></div>
+
+        <div style="font-size:13px;color:var(--accent2);margin:16px 0 8px">③ 处置动作（单选，20 分）</div>
+        <div id="action-options"></div>
+
+        <div class="judge-box">
+          <button class="btn primary" id="submit-btn" onclick="submitAnswers()">提交判定</button>
+          <div class="warn" id="submit-warn"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 结果页 ================= -->
+  <section id="view-result" hidden>
+    <div class="crumb">
+      <button class="btn" onclick="backToMenu()">← 值班室</button>
+      <h2 id="result-title"></h2>
+      <div class="spacer"></div>
+      <span class="timer" id="result-time"></span>
+    </div>
+
+    <div class="score-hero">
+      <span class="big" id="score-big">0</span>
+      <span class="of">/ 100 · 根因 <span id="score-root">0</span>/40 · 证据 <span id="score-ev">0</span>/40 · 处置 <span id="score-act">0</span>/20</span>
+    </div>
+
+    <div id="q-blocks"></div>
+
+    <div class="ai-block" id="ai-block">
+      <div class="ai-label">
+        <span class="tag">AI 生成内容 · 复盘解说</span>
+        <span class="model" id="ai-model"></span>
+        <span class="tag" id="ai-offline" style="display:none">离线模式 · 本段不可用</span>
+      </div>
+      <div class="ai-text" id="ai-text"><span class="ai-loading">正在请求模型转述判定理由……</span></div>
+      <div class="hint">判定与得分来自 judge.py 确定性代码；本段解说由模型生成，仅负责把理由讲成人话，不改判。提示词全文见下方折叠区。</div>
+    </div>
+
+    <details class="prompts">
+      <summary>溯源 · 提示词全文（prompts/ 目录，## 行为注释不发送）+ 运行存档说明</summary>
+      <pre id="prompts-pre">加载中……</pre>
+    </details>
+    <div class="run-note" id="run-note"></div>
+
+    <div class="actions-row">
+      <button class="btn primary" id="next-btn" onclick="nextCase()">下一案 →</button>
+      <button class="btn" onclick="replayCase()">重玩本案</button>
+      <button class="btn" onclick="backToMenu()">返回值班室</button>
+    </div>
+  </section>
+
+  <footer>
+    结课作品《推演》· CCF AI Infra Coding Agent Bootcamp ·
+    判定逻辑全部为确定性代码（judge.py），模型仅用于复盘解说且强制标注 · 存档写入 runs/
+  </footer>
+</div>
+
+<!-- ================= 规则弹窗 ================= -->
+<div class="modal-mask" id="rules-mask" onclick="if(event.target===this)hideRules()">
+  <div class="modal">
+    <h2>玩法与规则</h2>
+    <p><b>你是一名凌晨三点被叫醒的 on-call 工程师。</b>每一案是一次真实形态的线上事故，线索面板里有告警、日志、监控、变更记录、配置审计、群聊消息和外部公告。</p>
+    <ol>
+      <li><b>读线索：</b>每条线索标了类型与可信度（高=监控/日志直出，中=属实但需斟酌，低=口述无凭）。低可信线索可能是干扰项。</li>
+      <li><b>做推理：</b>① 从四个选项里指认根因；② 点击线索卡片，圈出支撑根因的关键证据（圈错扣分）；③ 选择处置动作。</li>
+      <li><b>提交验算：</b>判定由本地确定性代码 <b>judge.py</b> 完成——模型无权参与判分。错了会逐条告诉你：哪条线索支持正确答案、哪条与你的选择矛盾。</li>
+      <li><b>复盘：</b>模型（标注"AI 生成"）只负责把判定理由讲成人话。你的每次作答都会写入 runs/ 存档。</li>
+    </ol>
+    <p><b>计分：</b>每案 100 分（根因 40 + 证据 40 + 处置 20），三案共 300。
+      评级：S ≥ 270 · A ≥ 230 · B ≥ 170 · C &lt; 170。</p>
+    <div class="actions-row"><button class="btn primary" onclick="hideRules()">开始推理</button></div>
+  </div>
+</div>
+
+<script>
+const TYPE_ICON = { alert:"📢", log:"🧾", change:"🚀", chat:"💬", config:"⚙️", metric:"📈", notice:"📰" };
+const TYPE_NAME = { alert:"告警", log:"日志", change:"变更", chat:"群聊", config:"配置", metric:"监控", notice:"公告" };
+const CRED_NAME = { high:"高可信", mid:"中等可信", low:"低可信" };
+const REF_NAME  = { support:"支持结论", support_correct:"支持正确答案", weak:"弱相关", contradict:"与结论矛盾", missing:"漏掉的关键证据", distractor:"干扰项" };
+
+let CASES = [];
+let results = {};                 // case_id -> {judge_result, narration, seconds, run_file}
+let cur = null;                   // 当前案件（脱敏后）
+let answers = { root_cause:null, evidence:new Set(), action:null };
+let timerInt = null, startTime = 0;
+
+const $ = id => document.getElementById(id);
+const show = id => { $(id).hidden = false; };
+const hide = id => { $(id).hidden = true; };
+
+async function init() {
+  try {
+    const [h, c] = await Promise.all([
+      fetch("/api/health").then(r => r.json()),
+      fetch("/api/cases").then(r => r.json()),
+    ]);
+    CASES = c.cases;
+    const badge = $("health-badge");
+    if (h.has_key) { badge.textContent = "AI 复盘可用 · " + h.narrator_model; badge.classList.add("on"); }
+    else { badge.textContent = "离线模式 · AI 复盘不可用"; badge.classList.add("off"); }
+    renderMenu();
+  } catch (e) {
+    $("case-grid").innerHTML = "<div class='panel'>无法连接本地服务：" + e + "<br>请先运行 <b>python server.py</b> 后刷新本页。</div>";
+  }
+}
+
+function totalScore() {
+  return Object.values(results).reduce((s, r) => s + (r.judge_result ? r.judge_result.scores.total : 0), 0);
+}
+function gradeOf(t) { return t >= 270 ? "S" : t >= 230 ? "A" : t >= 170 ? "B" : "C"; }
+
+function renderMenu() {
+  const t = totalScore();
+  $("kpi-total").textContent = t;
+  $("kpi-done").textContent = Object.keys(results).length + "/" + CASES.length;
+  const g = gradeOf(t);
+  $("kpi-grade").innerHTML = "<span class='grade-tag grade-" + g + "'>" + g + "</span>";
+
+  $("case-grid").innerHTML = CASES.map((c, i) => {
+    const r = results[c.id];
+    const done = r && r.judge_result;
+    return "<div class='case-card' onclick='openCase(\"" + c.id + "\")'>" +
+      (done ? "<span class='d-badge'>已完成</span>" : "<span class='d-badge'>未挑战</span>") +
+      "<div class='d-title'>" + c.title + "</div>" +
+      "<div class='stars'>" + "★".repeat(c.difficulty) + "☆".repeat(3 - c.difficulty) +
+      " · " + c.clues.length + " 条线索 · " + c.service + "</div>" +
+      "<div class='d-desc'>" + esc(c.brief.slice(0, 64)) + "…</div>" +
+      "<div class='d-meta'><span>服务：" + c.service + "</span>" +
+      "<span class='d-score'>" + (done ? r.judge_result.scores.total + " 分" : "—") + "</span></div>" +
+      "</div>";
+  }).join("");
+}
+
+function openCase(id) {
+  cur = CASES.find(c => c.id === id);
+  answers = { root_cause: null, evidence: new Set(), action: null };
+  $("case-title").textContent = cur.title;
+  $("case-stars").textContent = "★".repeat(cur.difficulty);
+  $("case-brief").innerHTML = "<b>[" + cur.time_window + "]</b> " + esc(cur.brief);
+  renderClues();
+  renderOptions();
+  hide("view-menu"); hide("view-result"); show("view-case");
+  startTime = Date.now();
+  clearInterval(timerInt);
+  timerInt = setInterval(() => {
+    const s = Math.floor((Date.now() - startTime) / 1000);
+    $("timer").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }, 500);
+  $("timer").textContent = "00:00";
+  window.scrollTo(0, 0);
+}
+
+function renderClues() {
+  $("clue-list").innerHTML = cur.clues.map(cl =>
+    "<div class='clue' id='clue-" + cl.id + "' onclick='toggleEvidence(\"" + cl.id + "\")'>" +
+    "<div class='c-head'><span class='time'>" + cl.time + "</span>" +
+    "<span class='type-tag'>" + (TYPE_ICON[cl.type] || "📄") + " " + TYPE_NAME[cl.type] + "</span>" +
+    "<span class='pick-mark'>✓ 已圈为关键证据</span></div>" +
+    "<div class='c-title'>" + esc(cl.title) + "</div>" +
+    "<div class='c-body'>" + esc(cl.body) + "</div>" +
+    "<div class='c-foot'><span class='cred " + cl.credibility + "'>" + CRED_NAME[cl.credibility] + "</span>" +
+    "<span class='cred-note'>" + esc(cl.cred_note) + "</span></div>" +
+    "</div>"
+  ).join("");
+  updateEvChips();
+}
+
+function renderOptions() {
+  $("root-options").innerHTML = cur.options.map(o =>
+    "<div class='radio-card' id='root-" + o.id + "' onclick='pickRoot(\"" + o.id + "\")'>" +
+    "<span class='r-label'>" + o.id + " · " + esc(o.label) + "</span>" +
+    "<div class='r-desc'>" + esc(o.desc) + "</div></div>"
+  ).join("");
+  $("action-options").innerHTML = cur.actions.map(a =>
+    "<div class='radio-card' id='act-" + a.id + "' onclick='pickAction(\"" + a.id + "\")'>" +
+    "<span class='r-label'>" + a.id + " · " + esc(a.label) + "</span></div>"
+  ).join("");
+}
+
+function pickRoot(id) {
+  answers.root_cause = id;
+  cur.options.forEach(o => $("root-" + o.id).classList.toggle("sel", o.id === id));
+}
+function pickAction(id) {
+  answers.action = id;
+  cur.actions.forEach(a => $("act-" + a.id).classList.toggle("sel", a.id === id));
+}
+function toggleEvidence(id) {
+  if (answers.evidence.has(id)) answers.evidence.delete(id); else answers.evidence.add(id);
+  $("clue-" + id).classList.toggle("picked", answers.evidence.has(id));
+  updateEvChips();
+}
+function updateEvChips() {
+  const ids = [...answers.evidence];
+  $("ev-chips").innerHTML = ids.length
+    ? ids.map(i => "<span class='ev-chip'>" + i + "</span>").join("")
+    : "<span class='hint'>尚未圈选线索</span>";
+  $("ev-hint").textContent = "已圈 " + ids.length + " 条 · 建议 2–3 条：圈对关键证据得分，圈到干扰项扣 15 分";
+}
+
+async function submitAnswers() {
+  const warn = $("submit-warn");
+  if (!answers.root_cause || !answers.action) {
+    warn.textContent = "还没作答完：根因与处置动作都是必选。";
+    warn.style.display = "block";
+    return;
+  }
+  if (answers.evidence.size === 0) {
+    warn.textContent = "你还没有圈任何关键证据——在左侧点线索卡片圈选（这占 40 分）。";
+    warn.style.display = "block";
+    return;
+  }
+  warn.style.display = "none";
+  $("submit-btn").disabled = true;
+  clearInterval(timerInt);
+  const seconds = Math.floor((Date.now() - startTime) / 1000);
+
+  let data;
+  try {
+    const resp = await fetch("/api/judge", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ case_id: cur.id, answers: {
+        root_cause: answers.root_cause,
+        evidence: [...answers.evidence],
+        action: answers.action,
+      }}),
+    });
+    data = await resp.json();
+  } catch (e) {
+    $("submit-btn").disabled = false;
+    alert("判定请求失败：" + e);
+    return;
+  }
+  showResult(data.judge_result, seconds);
+}
+
+function refChips(refs) {
+  if (!refs || !refs.length) return "";
+  return "<div class='ref-chips'>" + refs.map(r =>
+    "<span class='ref-chip " + r.relation + "'>" + r.clue_id + " · " + REF_NAME[r.relation] + "</span>"
+  ).join("") + "</div>";
+}
+
+function showResult(jr, seconds) {
+  results[cur.id] = { judge_result: jr, narration: null, seconds };
+  hide("view-case"); show("view-result");
+  $("result-title").textContent = cur.title + " · 判定结果";
+  const mm = String(Math.floor(seconds / 60)).padStart(2, "0"), ss = String(seconds % 60).padStart(2, "0");
+  $("result-time").textContent = "用时 " + mm + ":" + ss;
+  $("score-big").textContent = jr.scores.total;
+  $("score-root").textContent = jr.scores.root_cause;
+  $("score-ev").textContent = jr.scores.evidence;
+  $("score-act").textContent = jr.scores.action;
+
+  const blocks = [
+    ["根因指认", jr.root_cause, jr.scores.root_cause + " / 40"],
+    ["关键证据", jr.evidence, jr.scores.evidence + " / 40"],
+    ["处置动作", jr.action, jr.scores.action + " / 20"],
+  ];
+  $("q-blocks").innerHTML = blocks.map(([name, b, sc]) =>
+    "<div class='qblock'><div class='q-head'><span class='q-title'>" + name + "</span>" +
+    "<span class='verdict " + (b.ok ? "ok'>判断正确" : "no'>判断错误") + "</span>" +
+    "<span class='qscore'>" + sc + "</span></div>" +
+    "<ul>" + b.lines.map(l => "<li>" + esc(l) + "</li>").join("") + "</ul>" +
+    refChips(b.refs) + "</div>"
+  ).join("");
+
+  $("next-btn").disabled = !CASES.some(c => c.id !== cur.id && !results[c.id]);
+  $("next-btn").textContent = CASES.every(c => results[c.id]) ? "全部完成 · 返回值班室" : "下一案 →";
+
+  // 溯源区：提示词全文
+  fetch("/api/prompts").then(r => r.json()).then(p => {
+    $("prompts-pre").innerHTML =
+      "<b>prompts/narrator_system.txt</b>\n" + esc(p.prompts["narrator_system.txt"]) +
+      "\n\n<b>prompts/narrator_user.txt</b>（{judge_summary} 由 judge.py 输出填充）\n" + esc(p.prompts["narrator_user.txt"]);
+  });
+
+  // AI 复盘（唯一模型调用，失败自动降级）
+  narrateThenSave(jr);
+  window.scrollTo(0, 0);
+}
+
+async function narrateThenSave(jr) {
+  $("ai-offline").style.display = "none";
+  $("ai-text").innerHTML = "<span class='ai-loading'>正在请求模型转述判定理由……</span>";
+  let narration = null;
+  try {
+    const resp = await fetch("/api/narrate", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ case_id: cur.id, judge_result: jr }),
+    });
+    narration = await resp.json();
+  } catch (e) { narration = { ok: false, message: String(e) }; }
+  results[cur.id].narration = narration;
+
+  if (narration.ok) {
+    $("ai-model").textContent = "模型：" + narration.model + " · 判定：judge.py（代码）";
+    $("ai-text").textContent = narration.text;
+  } else {
+    $("ai-offline").style.display = "";
+    $("ai-model").textContent = "";
+    $("ai-text").textContent = "AI 复盘不可用（" + (narration.message || narration.reason || "未知原因") +
+      "）。上面的判定理由已经是完整的确定性反馈——本游戏不依赖模型也能给出完整结论。";
+  }
+
+  // 运行存档（溯源）：作答 + 判定 + 解说一起落盘
+  try {
+    const resp = await fetch("/api/save_run", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        case_id: cur.id,
+        answers: { root_cause: answers.root_cause, evidence: [...answers.evidence], action: answers.action },
+        judge_result: jr, narration,
+      }),
+    });
+    const saved = await resp.json();
+    if (saved.ok) {
+      results[cur.id].run_file = saved.file;
+      $("run-note").textContent = "本次运行已存档：" + saved.file +
+        "（含作答、代码判定、模型解说、提示词快照，可复现）";
+    }
+  } catch (e) { /* 存档失败不影响游戏 */ }
+}
+
+function nextCase() {
+  const nxt = CASES.find(c => c.id !== cur.id && !results[c.id]);
+  if (nxt) openCase(nxt.id); else backToMenu();
+}
+function replayCase() {
+  delete results[cur.id];
+  openCase(cur.id);
+}
+function backToMenu() {
+  clearInterval(timerInt);
+  hide("view-case"); hide("view-result"); show("view-menu");
+  renderMenu();
+}
+
+function showRules() { $("rules-mask").classList.add("show"); }
+function hideRules() { $("rules-mask").classList.remove("show"); }
+
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+init();
+</script>
+</body>
+</html>
