@@ -1,0 +1,7 @@
+## 用户消息模板。占位符 {case_title} / {difficulty_stars} / {judge_summary}
+## 由 server.py 替换，其余逐字发给模型。判定摘要来自 judge.py 的确定性输出。
+案件：《{case_title}》（难度 {difficulty_stars}）
+
+以下是确定性代码（judge.py）的判定结果与逐条理由，请按系统提示做复盘转述：
+
+{judge_summary}
