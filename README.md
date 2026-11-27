@@ -3,6 +3,9 @@
 > 大作业《推演》结课作品 —— CCF AI Infra Coding Agent Bootcamp
 > 一款**线上事故根因推理游戏**：你是凌晨三点被叫醒的 on-call 工程师，读线索、指认根因、圈关键证据、选处置动作。**对错由确定性代码判定，模型无权参与判分。**
 
+**🎮 在线试玩（免费公开链接，无需安装）**：<https://huangtietuo.github.io/3am-root-cause/>
+演示版判定在前端运行（judge.js 与 judge.py 同口径，`python tools/test_demo_parity.py` 15 场景一致性测试通过）；完整版（服务端判定 + AI 复盘）按下方说明本地运行。GitHub 镜像：<https://github.com/huangtietuo/3am-root-cause>
+
 ---
 
 ## 三个必答题
