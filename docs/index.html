@@ -199,6 +199,53 @@
 
   footer { margin-top: 40px; text-align: center; font-size: 12px; color: var(--gray); }
   footer a { color: var(--accent2); }
+
+  /* ---------- 体验优化补充 ---------- */
+  body {
+    background-image:
+      radial-gradient(1100px 480px at 85% -8%, rgba(56,189,248,.07), transparent),
+      radial-gradient(900px 420px at 8% 108%, rgba(94,234,212,.05), transparent);
+  }
+  /* 术语白话提示：虚线词，悬停/点按浮出解释 */
+  .term { border-bottom: 1px dashed var(--gold); cursor: help; outline: none; position: relative; }
+  .term:hover, .term:focus { color: var(--gold); }
+  .term:hover::after, .term:focus::after {
+    content: attr(data-tip);
+    position: absolute; left: 0; top: calc(100% + 6px); z-index: 30;
+    width: 280px; background: #1c2542; color: var(--text);
+    border: 1px solid var(--gold); border-radius: 8px;
+    padding: 8px 10px; font-size: 12px; line-height: 1.55;
+    box-shadow: 0 8px 24px rgba(0,0,0,.5); white-space: normal; font-weight: normal;
+  }
+  /* 可信度徽章图标 */
+  .cred::before { margin-right: 4px; }
+  .cred.high::before { content: "●"; color: var(--green); }
+  .cred.mid::before { content: "▲"; color: var(--gold); }
+  .cred.low::before { content: "✖"; color: var(--red); }
+  /* 判断区吸附：长线索列表滚动时始终可见 */
+  .judge-panel { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+  @media (max-width: 860px) { .judge-panel { position: static; max-height: none; overflow: visible; } }
+  /* 结果分数条 */
+  .score-bar { height: 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin-bottom: 20px; }
+  .score-fill { height: 100%; width: 0; background: linear-gradient(90deg, #0ea5e9, #14b8a6); border-radius: 999px; transition: width .9s ease; }
+  /* 回看线索时按判定关系高亮 */
+  .clue-hit { border-color: var(--green) !important; box-shadow: 0 0 0 1px rgba(52,211,153,.45); }
+  .clue-miss { border-color: var(--red) !important; box-shadow: 0 0 0 1px rgba(248,113,113,.45); }
+  .clue-missing { border-color: var(--accent2) !important; box-shadow: 0 0 0 1px rgba(56,189,248,.45); }
+  .clue-distractor { border-color: var(--gray) !important; }
+  /* 视图切换动画 */
+  .view-anim { animation: fadeUp .28s ease; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .btn-ghost { font-size: 12px; padding: 4px 12px; color: var(--dim); }
+  @media (max-width: 600px) {
+    header.top h1 { font-size: 18px; }
+    header.top h1 .sub { display: none; }
+    .hero { padding: 16px; }
+    .score-hero .big { font-size: 34px; }
+    .clue { padding: 10px 12px; }
+    .panel { padding: 12px; }
+    .term:hover::after, .term:focus::after { width: 220px; }
+  }
 </style>
 </head>
 <body>
@@ -232,6 +279,7 @@
         <div class="kpi"><div class="num" id="kpi-done">0/3</div><div class="lab">已挑战案件</div></div>
         <div class="kpi"><div class="num">100%</div><div class="lab">判定 = 确定性规则，非模型</div></div>
       </div>
+      <div style="margin-top:14px"><button class="btn btn-ghost" onclick="resetProgress()">清空成绩记录</button><span class="hint">成绩保存在本机浏览器，刷新不丢；清缓存会丢</span></div>
     </div>
     <div class="case-grid" id="case-grid"></div>
   </section>
@@ -252,7 +300,7 @@
         <h3><b>线索面板</b> · 点击线索卡片即可圈为关键证据 · 圈错扣分</h3>
         <div id="clue-list"></div>
       </div>
-      <div class="panel">
+      <div class="panel judge-panel">
         <h3><b>你的判断</b> · 三问作答后提交，确定性规则判定</h3>
 
         <div style="font-size:13px;color:var(--accent2);margin-bottom:8px">① 根因是什么？（单选，40 分）</div>
@@ -286,6 +334,7 @@
       <span class="big" id="score-big">0</span>
       <span class="of">/ 100 · 根因 <span id="score-root">0</span>/40 · 证据 <span id="score-ev">0</span>/40 · 处置 <span id="score-act">0</span>/20</span>
     </div>
+    <div class="score-bar"><div class="score-fill" id="score-fill"></div></div>
 
     <div id="q-blocks"></div>
 
@@ -297,6 +346,11 @@
       <div class="ai-text" id="ai-text">在线演示版不连接模型。判定理由（上方三块）已经是完整的确定性反馈。
 完整版在本机运行后，会调用 internlm3-8b-instruct 把判定理由讲成值班复盘的口吻（标注"AI 生成"、提示词公开、可溯源）。运行方式见仓库 README。</div>
     </div>
+
+    <details class="prompts" id="review-clues">
+      <summary>回看线索 · 高亮本次判定引用的线索（绿=支持结论 / 红=与结论矛盾 / 蓝=漏掉的关键证据）</summary>
+      <div id="review-list"></div>
+    </details>
 
     <details class="prompts">
       <summary>溯源 · 提示词全文（prompts/ 目录，## 行为注释不发送）+ 运行存档样例</summary>
@@ -345,14 +399,31 @@ const CRED_NAME = { high:"高可信", mid:"中等可信", low:"低可信" };
 const REF_NAME  = { support:"支持结论", support_correct:"支持正确答案", weak:"弱相关", contradict:"与结论矛盾", missing:"漏掉的关键证据", distractor:"干扰项" };
 
 const CASES = CASES_DATA.cases;
-let results = {};
+let results = {};   // 稍后在 persist 定义后由 loadSaved() 载入（避免 const TDZ）
 let cur = null;
 let answers = { root_cause:null, evidence:new Set(), action:null };
 let timerInt = null, startTime = 0;
 
 const $ = id => document.getElementById(id);
-const show = id => { $(id).hidden = false; };
+const show = id => { const el = $(id); el.hidden = false; el.classList.remove("view-anim"); void el.offsetWidth; el.classList.add("view-anim"); };
 const hide = id => { $(id).hidden = true; };
+
+// 进度持久化：成绩存在本机浏览器，刷新不丢（清缓存会丢）
+const LS_KEY = "3am-results-v1";
+function loadSaved() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || "{}"); } catch (e) { return {}; }
+}
+function persist() {
+  try {
+    const out = {};
+    Object.keys(results).forEach(k => {
+      const r = results[k];
+      if (r && r.judge_result) out[k] = { judge_result: r.judge_result, seconds: r.seconds, ts: r.ts || Date.now() };
+    });
+    localStorage.setItem(LS_KEY, JSON.stringify(out));
+  } catch (e) { /* 隐私模式等场景静默降级 */ }
+}
+results = loadSaved();  // 函数定义完成后再载入本地存档
 
 function init() { renderMenu(); loadPromptFiles(); }
 
@@ -399,7 +470,7 @@ function openCase(id) {
   answers = { root_cause: null, evidence: new Set(), action: null };
   $("case-title").textContent = cur.title;
   $("case-stars").textContent = "★".repeat(cur.difficulty);
-  $("case-brief").innerHTML = "<b>[" + cur.time_window + "]</b> " + esc(cur.brief);
+  $("case-brief").innerHTML = "<b>[" + cur.time_window + "]</b> " + richText(cur.brief);
   renderClues();
   renderOptions();
   hide("view-menu"); hide("view-result"); show("view-case");
@@ -419,8 +490,8 @@ function renderClues() {
     "<div class='c-head'><span class='time'>" + cl.time + "</span>" +
     "<span class='type-tag'>" + (TYPE_ICON[cl.type] || "📄") + " " + TYPE_NAME[cl.type] + "</span>" +
     "<span class='pick-mark'>✓ 已圈为关键证据</span></div>" +
-    "<div class='c-title'>" + esc(cl.title) + "</div>" +
-    "<div class='c-body'>" + esc(cl.body) + "</div>" +
+    "<div class='c-title'>" + richText(cl.title) + "</div>" +
+    "<div class='c-body'>" + richText(cl.body) + "</div>" +
     "<div class='c-foot'><span class='cred " + cl.credibility + "'>" + CRED_NAME[cl.credibility] + "</span>" +
     "<span class='cred-note'>" + esc(cl.cred_note) + "</span></div>" +
     "</div>"
@@ -432,7 +503,7 @@ function renderOptions() {
   $("root-options").innerHTML = cur.options.map(o =>
     "<div class='radio-card' id='root-" + o.id + "' onclick='pickRoot(\"" + o.id + "\")'>" +
     "<span class='r-label'>" + o.id + " · " + esc(o.label) + "</span>" +
-    "<div class='r-desc'>" + esc(o.desc) + "</div></div>"
+    "<div class='r-desc'>" + richText(o.desc) + "</div></div>"
   ).join("");
   $("action-options").innerHTML = cur.actions.map(a =>
     "<div class='radio-card' id='act-" + a.id + "' onclick='pickAction(\"" + a.id + "\")'>" +
@@ -495,7 +566,8 @@ function refChips(refs) {
 }
 
 function showResult(jr, seconds) {
-  results[cur.id] = { judge_result: jr, seconds };
+  results[cur.id] = { judge_result: jr, seconds, ts: Date.now() };
+  persist();
   hide("view-case"); show("view-result");
   $("result-title").textContent = cur.title + " · 判定结果";
   const mm = String(Math.floor(seconds / 60)).padStart(2, "0"), ss = String(seconds % 60).padStart(2, "0");
@@ -504,6 +576,9 @@ function showResult(jr, seconds) {
   $("score-root").textContent = jr.scores.root_cause;
   $("score-ev").textContent = jr.scores.evidence;
   $("score-act").textContent = jr.scores.action;
+  $("score-fill").style.width = "0";
+  setTimeout(() => { $("score-fill").style.width = jr.scores.total + "%"; }, 80);
+  renderReviewClues(jr);
 
   const blocks = [
     ["根因指认", jr.root_cause, jr.scores.root_cause + " / 40"],
@@ -529,11 +604,80 @@ function nextCase() {
 }
 function replayCase() {
   delete results[cur.id];
+  persist();
   openCase(cur.id);
 }
 function backToMenu() {
   clearInterval(timerInt);
   hide("view-case"); hide("view-result"); show("view-menu");
+  renderMenu();
+}
+
+// ---------- 术语白话提示（非程序员也能玩）：虚线词，悬停/点按出解释 ----------
+const TERMS = {
+  "P0告警": "最高优先级的告警，一般意味着核心业务正在受影响，需要立刻处理。",
+  "502": "大门（网关）找不到后面的服务应答，通常表示服务自己出了问题。",
+  "P99": "衡量最慢那批请求的指标：99% 的请求都比这个值快。数值越大说明越卡。",
+  "QPM": "每分钟处理的请求数，用来衡量流量大小。",
+  "QPS": "每秒处理的请求数，用来衡量流量大小。",
+  "连接池": "应用访问数据库要先用「连接」，连接池就是座位总数。座位用完，后来的只能排队超时。",
+  "慢查询": "执行时间超标的数据库语句，会拖慢整个系统。",
+  "回滚": "把刚发布的版本撤回上一个旧版本，是最常用的快速止血手段。",
+  "灰度": "新版本先只发到一小部分机器（如 5%），观察没问题再全量，用来降低发布风险。",
+  "缓存": "把常用的数据放在近处，请求直接取用，不用每次都去数据库拿。",
+  "缓存命中率": "请求中有多大比例能直接从缓存拿到数据。命中率骤降意味着数据库压力会暴涨。",
+  "缓存雪崩": "大量缓存同一时刻失效，请求全部砸向数据库，把它打垮。",
+  "TTL": "缓存的存活时间，到期自动删除。",
+  "预热": "提前把热点数据装进缓存，避免冷启动时全部打到数据库。",
+  "驱逐": "缓存空间不足时，自动删除旧数据腾地方。",
+  "配置审计": "配置中心记录的「谁在什么时候改了什么」，排查配置类事故的铁证。",
+  "重试": "请求失败后自动再试一次。适度重试能提高成功率，无限制重试会放大故障。",
+  "退避": "每次重试之间的等待间隔。指数退避=越等越久；退避为 0 意味着疯狂连发。",
+  "线程池": "服务里干活的工人数量。工人全被占住，新请求只能排队，表现为大面积超时。",
+  "线程dump": "给所有工人拍一张「此刻在干什么」的快照，用来定位卡在哪里。",
+  "OOM": "内存耗尽，进程被系统强制终止。",
+  "GC": "垃圾回收，程序清理内存的动作。频繁 GC 说明内存吃紧。",
+  "幂等": "同一操作重复执行，结果保持不变。防重复扣款、防重复发消息都靠它。",
+  "回调": "对方处理完后反过来通知你。回调被丢弃通常要事后补偿。",
+  "补偿": "事后把漏掉的操作补上，比如补发货、补退款、补重发消息。",
+  "网关": "所有外部请求进入系统的大门，它出问题等于全站出问题。",
+  "DB": "数据库（Database）的常用缩写。"
+};
+const TERM_KEYS = Object.keys(TERMS).sort((a, b) => b.length - a.length); // 长词优先，避免「缓存」吃掉「缓存命中率」
+const TERM_RE = new RegExp("(" + TERM_KEYS.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "g");
+function richText(s) {
+  return esc(s).replace(TERM_RE, m =>
+    '<span class="term" tabindex="0" data-tip="' + TERMS[m] + '">' + m + "</span>");
+}
+
+// ---------- 结果页回看线索：按判定关系高亮 ----------
+function renderReviewClues(jr) {
+  const rank = { support: 1, support_correct: 1, weak: 2, distractor: 2, contradict: 3, missing: 3 };
+  const cls = { support: "clue-hit", support_correct: "clue-hit", weak: "clue-distractor", distractor: "clue-distractor", contradict: "clue-miss", missing: "clue-missing" };
+  const relMap = {};
+  ["root_cause", "evidence", "action"].forEach(k => {
+    (jr[k].refs || []).forEach(r => {
+      if (!relMap[r.clue_id] || rank[r.relation] > rank[relMap[r.clue_id]]) relMap[r.clue_id] = r.relation;
+    });
+  });
+  $("review-list").innerHTML = cur.clues.map(cl => {
+    const rel = relMap[cl.id];
+    return "<div class='clue " + (rel ? cls[rel] : "") + "' style='cursor:default'>" +
+      "<div class='c-head'><span class='time'>" + cl.time + "</span>" +
+      "<span class='type-tag'>" + (TYPE_ICON[cl.type] || "📄") + " " + TYPE_NAME[cl.type] + "</span>" +
+      (rel ? "<span class='ref-chip " + rel + "'>" + REF_NAME[rel] + "</span>" : "") + "</div>" +
+      "<div class='c-title'>" + richText(cl.title) + "</div>" +
+      "<div class='c-body'>" + richText(cl.body) + "</div>" +
+      "<div class='c-foot'><span class='cred " + cl.credibility + "'>" + CRED_NAME[cl.credibility] + "</span>" +
+      "<span class='cred-note'>" + esc(cl.cred_note) + "</span></div>" +
+      "</div>";
+  }).join("");
+}
+
+function resetProgress() {
+  if (!confirm("确定清空所有成绩记录吗？（完整版的 runs/ 正式存档不受影响）")) return;
+  results = {};
+  persist();
   renderMenu();
 }
 
